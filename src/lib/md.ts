@@ -25,8 +25,11 @@ import type { Cfg, Checks, Freq, Item, PriceBase, PriceEntry } from './types';
 const CABECALHO = '<!-- feira md v1 -->';
 const SEP = ' · ';
 
-/** Número como se escreve: 1.25 -> '1,25', 3 -> '3'. */
-const q = (n: number): string => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+/**
+ * Número como se escreve: 1.25 -> '1,25', 3 -> '3'. Sem ponto de milhar: o
+ * `toNum` lê ponto sozinho como decimal, e '1.500 g' voltava como 1,5 g.
+ */
+const q = (n: number): string => n.toLocaleString('pt-BR', { maximumFractionDigits: 2, useGrouping: false });
 
 const SEC_AJUSTES = 'ajustes';
 const SEC_PRECOS = 'precos aprendidos';
@@ -245,7 +248,12 @@ function lerAjustes(linhas: string[]): Partial<Cfg> {
     if (k === 'pessoas' && Number.isFinite(n)) out.pessoas = n;
     else if (k === 'dias' && Number.isFinite(n)) out.dias = n;
     else if (k.startsWith('perda') && Number.isFinite(n)) out.loss = n;
-    else if (k.startsWith('orcamento') && Number.isFinite(n)) out.vale = n;
+    else if (k.startsWith('orcamento')) {
+      // O app escreve 'R$ 1.600'. Aqui ponto antes de três dígitos é milhar; no
+      // `toNum` não pode ser, porque nota fiscal traz peso como '1.250'.
+      const vale = numero(valor.replace(/\.(?=\d{3}(?!\d))/g, ''));
+      if (Number.isFinite(vale)) out.vale = vale;
+    }
     else if (k === 'limpeza') out.limpeza = sim(valor);
     else if (k === 'higiene') out.higiene = sim(valor);
     else if (k === 'extras') out.extras = sim(valor);

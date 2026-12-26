@@ -109,6 +109,24 @@ describe('fromMd', () => {
     expect(volta.cfg).toMatchObject({ pessoas: 3, dias: 28, loss: 20, vale: 800, extras: 1, limpeza: 1, higiene: 1 });
   });
 
+  it.each([1600, 12500, 1234567])('ida e volta preserva orçamento de %i', (vale) => {
+    const volta = fromMd(toMd(doc({ cfg: { ...cfg, vale } }), 'tudo'), '2026-08');
+    expect(volta.cfg?.vale).toBe(vale);
+  });
+
+  it.each([
+    ['1600', 1600],
+    ['R$ 1.600,50', 1600.5],
+    ['1600.50', 1600.5],
+  ])('orçamento escrito à mão: %s', (escrito, vale) => {
+    expect(fromMd('## ajustes\n- orçamento: ' + escrito, '2026-08').cfg?.vale).toBe(vale);
+  });
+
+  it('ida e volta preserva quantidade acima de mil', () => {
+    const volta = fromMd(toMd(doc({ itens: [item({ qty: 1500, unit: 'g' })] }), 'tudo'), '2026-08');
+    expect(volta.itens[0].qty).toBe(1500);
+  });
+
   it('ida e volta preserva a base de preços', () => {
     const base = { Banana: { price: 5.5, unit: 'kg', n: 4, lastSeen: '2026-07-15' } };
     const volta = fromMd(toMd(doc({ base }), 'tudo'), '2026-08');
